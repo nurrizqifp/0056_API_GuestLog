@@ -1,0 +1,61 @@
+{
+  "info": {
+    "name": "GuestLog API (v1.0)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "kodeKonfirmasi", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "F1 - Auth",
+      "item": [
+        { "name": "Register Mempelai", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/register", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nama\": \"Mempelai Baru\",\n  \"email\": \"mempelai@example.com\",\n  \"password\": \"Password123\"\n}" } } },
+        { "name": "Login Staff", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/login", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"panitia@example.com\",\n  \"password\": \"Password123\"\n}" } } },
+        { "name": "Refresh Token", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/refresh", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" } } },
+        { "name": "Logout", "request": { "method": "POST", "url": "{{baseUrl}}/api/auth/logout", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}" } } }
+      ]
+    },
+    {
+      "name": "F5 & F7 - Public (Tamu)",
+      "item": [
+        { "name": "List Acara Publik", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/acara" } },
+        { "name": "Submit Kehadiran + Bukti", "request": { "method": "POST", "url": "{{baseUrl}}/api/public/kehadiran" } },
+        { "name": "Get Kehadiran by Kode", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/kehadiran/{{kodeKonfirmasi}}" } },
+        { "name": "Update Kehadiran by Kode", "request": { "method": "PUT", "url": "{{baseUrl}}/api/public/kehadiran/{{kodeKonfirmasi}}" } },
+        { "name": "Delete Kehadiran by Kode", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/public/kehadiran/{{kodeKonfirmasi}}" } },
+        { "name": "Get Ucapan by Kode", "request": { "method": "GET", "url": "{{baseUrl}}/api/public/kehadiran/{{kodeKonfirmasi}}/ucapan" } },
+        { "name": "Put Ucapan by Kode", "request": { "method": "PUT", "url": "{{baseUrl}}/api/public/kehadiran/{{kodeKonfirmasi}}/ucapan", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"ucapan\": \"Selamat menempuh hidup baru!\"\n}" } } },
+        { "name": "Delete Ucapan by Kode", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/public/kehadiran/{{kodeKonfirmasi}}/ucapan" } }
+      ]
+    },
+    {
+      "name": "F2, F3, F4, F6 - Panitia",
+      "item": [
+        { "name": "List Kategori", "request": { "method": "GET", "url": "{{baseUrl}}/api/panitia/kategori", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "Create Kategori", "request": { "method": "POST", "url": "{{baseUrl}}/api/panitia/kategori", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"namaKategori\": \"Resepsi\",\n  \"deskripsi\": \"Acara resepsi pernikahan\"\n}" } } },
+        { "name": "List Pengguna", "request": { "method": "GET", "url": "{{baseUrl}}/api/panitia/pengguna", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "Create Mempelai", "request": { "method": "POST", "url": "{{baseUrl}}/api/panitia/pengguna", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"nama\": \"Budi & Ani\",\n  \"email\": \"budi@example.com\",\n  \"password\": \"Password123\"\n}" } } },
+        { "name": "List Acara", "request": { "method": "GET", "url": "{{baseUrl}}/api/panitia/acara", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "Create Acara", "request": { "method": "POST", "url": "{{baseUrl}}/api/panitia/acara", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"kategoriId\": 1,\n  \"mempelaiId\": 2,\n  \"namaAcara\": \"Resepsi Budi & Ani\",\n  \"namaMempelai\": \"Budi & Ani\",\n  \"tanggal\": \"2026-12-20\",\n  \"waktu\": \"10:00\",\n  \"lokasi\": \"Gedung Graha\"\n}" } } },
+        { "name": "List Kehadiran Acara", "request": { "method": "GET", "url": "{{baseUrl}}/api/panitia/acara/1/kehadiran", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "Input Kehadiran Manual", "request": { "method": "POST", "url": "{{baseUrl}}/api/panitia/acara/1/kehadiran", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"namaTamu\": \"Tamu VIP\",\n  \"statusHadir\": \"HADIR\",\n  \"jumlahOrang\": 2,\n  \"alasan\": \"Tamu undangan fisik di meja penerima tamu\"\n}" } } },
+        { "name": "Verifikasi Kehadiran", "request": { "method": "PUT", "url": "{{baseUrl}}/api/panitia/kehadiran/1", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"statusVerifikasi\": \"TERVERIFIKASI\"\n}" } } },
+        { "name": "Lihat Bukti Undangan", "request": { "method": "GET", "url": "{{baseUrl}}/api/panitia/kehadiran/1/bukti", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } }
+      ]
+    },
+    {
+      "name": "F7 & F8 - Mempelai",
+      "item": [
+        { "name": "List Acara Milik Mempelai", "request": { "method": "GET", "url": "{{baseUrl}}/api/mempelai/acara", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "List Kehadiran JSON", "request": { "method": "GET", "url": "{{baseUrl}}/api/mempelai/acara/1/kehadiran", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "Download Kehadiran CSV", "request": { "method": "GET", "url": "{{baseUrl}}/api/mempelai/acara/1/kehadiran?format=csv", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "List Ucapan Acara", "request": { "method": "GET", "url": "{{baseUrl}}/api/mempelai/acara/1/ucapan", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } },
+        { "name": "Delete Ucapan", "request": { "method": "DELETE", "url": "{{baseUrl}}/api/mempelai/ucapan/1", "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }] } }
+      ]
+    }
+  ]
+}
