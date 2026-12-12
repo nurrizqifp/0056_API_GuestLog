@@ -5,23 +5,16 @@ import { kodeKonfirmasiLimiter } from '../../middleware/rateLimit.js';
 import { validateBody } from '../../middleware/validate.js';
 import { findKehadiranByKode } from '../../utils/kodeKonfirmasi.js';
 import { AppError, sendSuccess } from '../../utils/response.js';
+import { getTodayLocalIso, meaningfulTextSchema } from '../../utils/validators.js';
 
 const ucapanSchema = z.object({
-  ucapan: z
-    .string({ required_error: 'Ucapan wajib diisi' })
-    .trim()
-    .min(1, 'Ucapan tidak boleh kosong')
-    .max(500, 'Ucapan maksimal 500 karakter'),
+  ucapan: meaningfulTextSchema('Ucapan', 1, 500, 1),
 });
 
 export const publicUcapanRouter = Router();
 
 function isOnOrAfterEventDate(tanggalAcara: string): boolean {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-    now.getDate(),
-  ).padStart(2, '0')}`;
-  return today >= tanggalAcara;
+  return getTodayLocalIso() >= tanggalAcara;
 }
 
 // #8 GET /api/public/kehadiran/:kode/ucapan (D-03, REQ-UCP-002)
@@ -91,6 +84,14 @@ publicUcapanRouter.delete(
       const found = await findKehadiranByKode(String(req.params.kode));
       if (!found) {
         throw new AppError(404, 'NOT_FOUND', 'Kode konfirmasi tidak ditemukan');
+      }
+
+      if (found.status_verifikasi !== 'TERVERIFIKASI') {
+        throw new AppError(
+          403,
+          'ATTENDANCE_NOT_VERIFIED',
+          'Ucapan hanya dapat dihapus setelah kehadiran terverifikasi',
+        );
       }
 
       await query(

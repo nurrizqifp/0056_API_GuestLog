@@ -1,39 +1,40 @@
 import { z } from 'zod';
-
-const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
-const timeRegex = /^\d{2}:\d{2}(:\d{2})?$/;
+import {
+  isValidIsoDate,
+  isValidTime24h,
+  optionalAddressSchema,
+  optionalMeaningfulTextSchema,
+  personNameSchema,
+  structuredTitleSchema,
+} from '../../utils/validators.js';
 
 export const createAcaraSchema = z.object({
-  kategoriId: z.number({ required_error: 'Kategori wajib dipilih' }).int().positive(),
-  mempelaiId: z.number({ required_error: 'Mempelai wajib dipilih' }).int().positive(),
-  namaAcara: z
-    .string({ required_error: 'Nama acara wajib diisi' })
-    .trim()
-    .min(1, 'Nama acara wajib diisi')
-    .max(80, 'Nama acara maksimal 80 karakter'),
-  namaMempelai: z
-    .string({ required_error: 'Nama mempelai wajib diisi' })
-    .trim()
-    .min(1, 'Nama mempelai wajib diisi')
-    .max(100, 'Nama mempelai maksimal 100 karakter'),
+  kategoriId: z
+    .number({ required_error: 'Kategori wajib dipilih', invalid_type_error: 'Kategori tidak valid' })
+    .int('Kategori tidak valid')
+    .positive('Kategori tidak valid'),
+  mempelaiId: z
+    .number({ required_error: 'Mempelai wajib dipilih', invalid_type_error: 'Mempelai tidak valid' })
+    .int('Mempelai tidak valid')
+    .positive('Mempelai tidak valid'),
+  namaAcara: structuredTitleSchema('Nama acara', 3, 80),
+  namaMempelai: personNameSchema('Nama mempelai', 3, 100),
   tanggal: z
     .string({ required_error: 'Tanggal wajib diisi' })
-    .regex(dateRegex, 'Format tanggal harus YYYY-MM-DD'),
+    .trim()
+    .refine(isValidIsoDate, 'Tanggal tidak valid (gunakan format YYYY-MM-DD)'),
   waktu: z
     .string({ required_error: 'Waktu wajib diisi' })
-    .regex(timeRegex, 'Format waktu harus HH:mm atau HH:mm:ss'),
-  lokasi: z
-    .string({ required_error: 'Lokasi wajib diisi' })
     .trim()
-    .min(1, 'Lokasi wajib diisi')
-    .max(100, 'Lokasi maksimal 100 karakter'),
-  alamat: z.string().trim().max(200, 'Alamat maksimal 200 karakter').nullable().optional(),
-  deskripsi: z.string().trim().max(250, 'Deskripsi maksimal 250 karakter').nullable().optional(),
+    .refine(isValidTime24h, 'Waktu tidak valid (gunakan format HH:mm 24 jam)'),
+  lokasi: structuredTitleSchema('Lokasi', 3, 100),
+  alamat: optionalAddressSchema('Alamat', 200),
+  deskripsi: optionalMeaningfulTextSchema('Deskripsi', 250),
 });
 
 export const updateAcaraSchema = createAcaraSchema
   .extend({
-    status: z.enum(['AKTIF', 'ARSIP']).optional(),
+    status: z.enum(['AKTIF', 'ARSIP'], { message: 'Status acara tidak valid' }).optional(),
   })
   .partial()
   .refine((data) => Object.keys(data).length > 0, {

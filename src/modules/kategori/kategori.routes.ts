@@ -3,6 +3,7 @@ import { query } from '../../db/pool.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import { AppError, sendSuccess } from '../../utils/response.js';
+import { parsePagination, parsePositiveId } from '../../utils/validators.js';
 import { createKategoriSchema, updateKategoriSchema } from './kategori.schema.js';
 
 export const kategoriRouter = Router();
@@ -12,9 +13,7 @@ kategoriRouter.use(requireAuth, requireRole('PANITIA'));
 kategoriRouter.get('/', async (req, res, next) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
-    const offset = (page - 1) * limit;
+    const { limit, offset } = parsePagination(req.query as Record<string, unknown>);
 
     const params: unknown[] = [];
     let where = '';
@@ -76,10 +75,7 @@ kategoriRouter.post('/', validateBody(createKategoriSchema), async (req, res, ne
 
 kategoriRouter.get('/:id', async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID kategori tidak valid');
-    }
+    const id = parsePositiveId(req.params.id, 'kategori');
 
     const result = await query(
       `SELECT k.id,
@@ -107,10 +103,7 @@ kategoriRouter.get('/:id', async (req, res, next) => {
 
 kategoriRouter.put('/:id', validateBody(updateKategoriSchema), async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID kategori tidak valid');
-    }
+    const id = parsePositiveId(req.params.id, 'kategori');
 
     const existing = await query<{ id: number; nama_kategori: string; deskripsi: string | null }>(
       'SELECT id, nama_kategori, deskripsi FROM kategori_acara WHERE id = $1',
@@ -152,10 +145,7 @@ kategoriRouter.put('/:id', validateBody(updateKategoriSchema), async (req, res, 
 
 kategoriRouter.delete('/:id', async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID kategori tidak valid');
-    }
+    const id = parsePositiveId(req.params.id, 'kategori');
 
     const existing = await query('SELECT id FROM kategori_acara WHERE id = $1', [id]);
     if (existing.rows.length === 0) {

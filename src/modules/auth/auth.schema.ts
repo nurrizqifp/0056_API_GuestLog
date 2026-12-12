@@ -1,30 +1,20 @@
 import { z } from 'zod';
+import {
+  loginPasswordSchema,
+  passwordSchema,
+  personNameSchema,
+  strictEmailSchema,
+} from '../../utils/validators.js';
 
 export const registerSchema = z.object({
-  nama: z
-    .string({ required_error: 'Nama wajib diisi' })
-    .trim()
-    .min(1, 'Nama wajib diisi')
-    .max(60, 'Nama maksimal 60 karakter'),
-  email: z
-    .string({ required_error: 'Email wajib diisi' })
-    .trim()
-    .toLowerCase()
-    .email('Format email tidak valid')
-    .max(100, 'Email maksimal 100 karakter'),
-  password: z
-    .string({ required_error: 'Kata sandi wajib diisi' })
-    .min(8, 'Kata sandi minimal 8 karakter')
-    .max(72, 'Kata sandi maksimal 72 karakter'),
+  nama: personNameSchema('Nama', 2, 60),
+  email: strictEmailSchema(),
+  password: passwordSchema(),
 });
 
 export const loginSchema = z.object({
-  email: z
-    .string({ required_error: 'Email wajib diisi' })
-    .trim()
-    .toLowerCase()
-    .email('Format email tidak valid'),
-  password: z.string({ required_error: 'Kata sandi wajib diisi' }).min(1, 'Kata sandi wajib diisi'),
+  email: strictEmailSchema(),
+  password: loginPasswordSchema(),
 });
 
 export const refreshSchema = z.object({

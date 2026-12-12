@@ -131,3 +131,196 @@ test('T-05: 6th failed login for same email is rate-limited (429)', () => {
   assert.throws(() => assertLoginNotRateLimited(email), (err) => err.statusCode === 429);
   resetAllLoginRateLimits();
 });
+
+test('Reject numeric-only name and numeric-only email local-part on register (400)', async () => {
+  const numericRes = await request(app).post('/api/auth/register').send({
+    nama: '111',
+    email: '111@example.com',
+    password: 'password123',
+  });
+  assert.equal(numericRes.status, 400);
+  assert.equal(numericRes.body.error.code, 'VALIDATION_ERROR');
+  assert.ok(numericRes.body.error.fields.nama);
+  assert.ok(numericRes.body.error.fields.email);
+
+  const mixedNameRes = await request(app).post('/api/auth/register').send({
+    nama: 'Budi 123',
+    email: 'budi@example.com',
+    password: 'password123',
+  });
+  assert.equal(mixedNameRes.status, 400);
+  assert.ok(mixedNameRes.body.error.fields.nama);
+});
+
+test('Reject numeric guest name on public attendance submit (400)', async () => {
+  const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+  const res = await request(app)
+    .post('/api/public/kehadiran')
+    .field('acaraId', '1')
+    .field('namaTamu', '12345')
+    .field('statusHadir', 'HADIR')
+    .field('jumlahOrang', '1')
+    .attach('bukti', jpegBytes, 'proof.jpg');
+  assert.equal(res.status, 400);
+  assert.ok(res.body.error.fields.namaTamu);
+});
+
+test('Reject impossible calendar date and 24h time on create acara (400)', async () => {
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+  const res = await request(app)
+    .post('/api/panitia/acara')
+    .set('Authorization', `Bearer ${panitiaToken}`)
+    .send({
+      kategoriId: 1,
+      mempelaiId: 2,
+      namaAcara: 'Resepsi Utama',
+      namaMempelai: 'Alya & Raka',
+      tanggal: '2027-02-31',
+      waktu: '25:99',
+      lokasi: 'Gedung Kartika',
+    });
+  assert.equal(res.status, 400);
+  assert.ok(res.body.error.fields.tanggal);
+  assert.ok(res.body.error.fields.waktu);
+});
+
+test('Reject invalid tanggal query on GET /api/panitia/acara (400)', async () => {
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+  const res = await request(app)
+    .get('/api/panitia/acara?tanggal=abc')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error.code, 'INVALID_DATE');
+});
+
+test('Panitia cannot deactivate/update or delete own account (403)', async () => {
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+  const putRes = await request(app)
+    .put('/api/panitia/pengguna/1')
+    .set('Authorization', `Bearer ${panitiaToken}`)
+    .send({ status: 'NONAKTIF' });
+  assert.equal(putRes.status, 403);
+  assert.equal(putRes.body.error.code, 'FORBIDDEN');
+
+  const delRes = await request(app)
+    .delete('/api/panitia/pengguna/1')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(delRes.status, 403);
+  assert.equal(delRes.body.error.code, 'FORBIDDEN');
+});
+
+test('Reject numeric-only ucapan and kategori name (400)', async () => {
+  const ucapanRes = await request(app)
+    .put('/api/public/kehadiran/ABCD1234/ucapan')
+    .send({ ucapan: '111' });
+  assert.equal(ucapanRes.status, 400);
+
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+  const katRes = await request(app)
+    .post('/api/panitia/kategori')
+    .set('Authorization', `Bearer ${panitiaToken}`)
+    .send({ namaKategori: '1234' });
+  assert.equal(katRes.status, 400);
+  assert.ok(katRes.body.error.fields.namaKategori);
+});
+
+test('Reject whitespace-only password, punctuation-wrapped name, numeric domain, and allow valid subdomains', async () => {
+  const spacePwRes = await request(app).post('/api/auth/register').send({
+    nama: 'Nadya Pratiwi',
+    email: 'nadya@mail2.uad.ac.id',
+    password: '        ',
+  });
+  assert.equal(spacePwRes.status, 400);
+  assert.ok(spacePwRes.body.error.fields.password);
+  assert.equal(spacePwRes.body.error.fields.email, undefined);
+
+  const subDomainRes = await request(app).post('/api/auth/register').send({
+    nama: '....aa',
+    email: 'user@sub-domain.co.id',
+    password: 'password123',
+  });
+  assert.equal(subDomainRes.status, 400);
+  assert.ok(subDomainRes.body.error.fields.nama);
+  assert.equal(subDomainRes.body.error.fields.email, undefined);
+
+  const trailingAmpRes = await request(app).post('/api/auth/register').send({
+    nama: 'Alya &',
+    email: 'a@111.com',
+    password: 'password123',
+  });
+  assert.equal(trailingAmpRes.status, 400);
+  assert.ok(trailingAmpRes.body.error.fields.nama);
+  assert.ok(trailingAmpRes.body.error.fields.email);
+});
+
+test('Reject digit-dominated namaAcara, HTML tags, TIDAK_HADIR > 1, and decimal pagination (400)', async () => {
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+  const badAcaraRes = await request(app)
+    .post('/api/panitia/acara')
+    .set('Authorization', `Bearer ${panitiaToken}`)
+    .send({
+      kategoriId: 1,
+      mempelaiId: 2,
+      namaAcara: '111111aa',
+      namaMempelai: '---ab---',
+      tanggal: '2027-06-15',
+      waktu: '10:00',
+      lokasi: '<script>aa</script>',
+    });
+  assert.equal(badAcaraRes.status, 400);
+  assert.ok(badAcaraRes.body.error.fields.namaAcara);
+  assert.ok(badAcaraRes.body.error.fields.namaMempelai);
+  assert.ok(badAcaraRes.body.error.fields.lokasi);
+
+  const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+  const absentRes = await request(app)
+    .post('/api/public/kehadiran')
+    .field('acaraId', '1')
+    .field('namaTamu', 'Budi Santoso')
+    .field('statusHadir', 'TIDAK_HADIR')
+    .field('jumlahOrang', '5')
+    .attach('bukti', jpegBytes, 'proof.jpg');
+  assert.equal(absentRes.status, 400);
+  assert.ok(absentRes.body.error.fields.jumlahOrang);
+
+  const pageRes = await request(app)
+    .get('/api/panitia/acara?page=1.5')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(pageRes.status, 400);
+  assert.equal(pageRes.body.error.code, 'VALIDATION_ERROR');
+});
+
+test('Invalid path IDs return 400 INVALID_ID via parsePositiveId', async () => {
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+
+  const acaraRes = await request(app)
+    .get('/api/panitia/acara/abc')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(acaraRes.status, 400);
+  assert.equal(acaraRes.body.error.code, 'INVALID_ID');
+
+  const katRes = await request(app)
+    .delete('/api/panitia/kategori/0')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(katRes.status, 400);
+  assert.equal(katRes.body.error.code, 'INVALID_ID');
+
+  const kehRes = await request(app)
+    .get('/api/panitia/kehadiran/-1')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(kehRes.status, 400);
+  assert.equal(kehRes.body.error.code, 'INVALID_ID');
+});
+
+test('normalizeSpaces collapses repeated internal ASCII spaces and still rejects tabs', async () => {
+  const { personNameSchema, categoryNameSchema, structuredTitleSchema } = await import(
+    '../dist/utils/validators.js'
+  );
+
+  assert.equal(personNameSchema('Nama', 2, 60).parse('  Budi    Santoso  '), 'Budi Santoso');
+  assert.equal(categoryNameSchema().parse('  Akad   Nikah  '), 'Akad Nikah');
+  assert.equal(structuredTitleSchema('Lokasi', 3, 100).parse('  Gedung   Kartika  '), 'Gedung Kartika');
+
+  const tabResult = personNameSchema('Nama', 2, 60).safeParse('Budi\tSantoso');
+  assert.equal(tabResult.success, false);
+});

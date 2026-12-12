@@ -5,6 +5,7 @@ import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { validateBody } from '../../middleware/validate.js';
 import { logAudit } from '../../utils/logger.js';
 import { AppError, sendSuccess } from '../../utils/response.js';
+import { parsePagination, parsePositiveId } from '../../utils/validators.js';
 import { createPenggunaSchema, updatePenggunaSchema } from './pengguna.schema.js';
 
 export const penggunaRouter = Router();
@@ -15,11 +16,9 @@ penggunaRouter.get('/', async (req, res, next) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
     const status = typeof req.query.status === 'string' ? req.query.status.trim() : '';
-    const page = Math.max(1, Number(req.query.page) || 1);
-    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 50));
-    const offset = (page - 1) * limit;
+    const { limit, offset } = parsePagination(req.query as Record<string, unknown>);
 
-    const conditions: string[] = [];
+    const conditions: string[] = ["role = 'MEMPELAI'"];
     const params: unknown[] = [];
 
     if (status) {
@@ -56,7 +55,7 @@ penggunaRouter.get('/', async (req, res, next) => {
 penggunaRouter.post('/', validateBody(createPenggunaSchema), async (req, res, next) => {
   try {
     const { nama, email, password } = req.body;
-    const dup = await query('SELECT id FROM users WHERE email = $1', [email]);
+    const dup = await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [email]);
     if (dup.rows.length > 0) {
       throw new AppError(409, 'EMAIL_EXISTS', 'Email sudah terdaftar', {
         email: 'Email sudah digunakan',
@@ -79,10 +78,7 @@ penggunaRouter.post('/', validateBody(createPenggunaSchema), async (req, res, ne
 
 penggunaRouter.get('/:id', async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID pengguna tidak valid');
-    }
+    const id = parsePositiveId(req.params.id, 'pengguna');
 
     const result = await query(
       `SELECT id, nama, email, role, status, created_at AS "createdAt", updated_at AS "updatedAt"
@@ -94,6 +90,9 @@ penggunaRouter.get('/:id', async (req, res, next) => {
     if (result.rows.length === 0) {
       throw new AppError(404, 'NOT_FOUND', 'Pengguna tidak ditemukan');
     }
+    if (result.rows[0].role !== 'MEMPELAI') {
+      throw new AppError(403, 'FORBIDDEN', 'Hanya akun Mempelai yang dapat diakses lewat endpoint ini');
+    }
 
     sendSuccess(res, result.rows[0]);
   } catch (err) {
@@ -103,9 +102,14 @@ penggunaRouter.get('/:id', async (req, res, next) => {
 
 penggunaRouter.put('/:id', validateBody(updatePenggunaSchema), async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID pengguna tidak valid');
+    const id = parsePositiveId(req.params.id, 'pengguna');
+
+    if (id === req.user!.id) {
+      throw new AppError(
+        403,
+        'FORBIDDEN',
+        'Anda tidak dapat mengubah atau menonaktifkan akun Anda sendiri',
+      );
     }
 
     const existing = await query<{
@@ -125,8 +129,8 @@ penggunaRouter.put('/:id', validateBody(updatePenggunaSchema), async (req, res, 
       throw new AppError(403, 'FORBIDDEN', 'Hanya akun Mempelai yang dapat dikelola lewat endpoint ini');
     }
 
-    if (req.body.email && req.body.email !== target.email) {
-      const dup = await query('SELECT id FROM users WHERE email = $1 AND id <> $2', [
+    if (req.body.email && req.body.email.toLowerCase() !== target.email.toLowerCase()) {
+      const dup = await query('SELECT id FROM users WHERE LOWER(email) = LOWER($1) AND id <> $2', [
         req.body.email,
         id,
       ]);
@@ -165,9 +169,10 @@ penggunaRouter.put('/:id', validateBody(updatePenggunaSchema), async (req, res, 
 
 penggunaRouter.delete('/:id', async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID pengguna tidak valid');
+    const id = parsePositiveId(req.params.id, 'pengguna');
+
+    if (id === req.user!.id) {
+      throw new AppError(403, 'FORBIDDEN', 'Anda tidak dapat menghapus akun Anda sendiri');
     }
 
     const existing = await query<{ id: number; role: string }>(

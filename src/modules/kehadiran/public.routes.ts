@@ -147,6 +147,10 @@ publicRouter.put(
         newFilename = await validateAndSaveBukti(req.file);
       }
 
+      const nextStatusHadir = parsed.statusHadir ?? found.status_hadir;
+      const nextJumlahOrang =
+        nextStatusHadir === 'TIDAK_HADIR' ? 1 : (parsed.jumlahOrang ?? found.jumlah_orang);
+
       const updated = await query(
         `UPDATE kehadiran_tamu
          SET nama_tamu = $1,
@@ -165,8 +169,8 @@ publicRouter.put(
                    status_verifikasi AS "statusVerifikasi"`,
         [
           parsed.namaTamu ?? found.nama_tamu,
-          parsed.statusHadir ?? found.status_hadir,
-          parsed.jumlahOrang ?? found.jumlah_orang,
+          nextStatusHadir,
+          nextJumlahOrang,
           newFilename ?? found.bukti_path,
           found.id,
         ],

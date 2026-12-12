@@ -1,17 +1,9 @@
 import { z } from 'zod';
+import { categoryNameSchema, optionalMeaningfulTextSchema } from '../../utils/validators.js';
 
 export const createKategoriSchema = z.object({
-  namaKategori: z
-    .string({ required_error: 'Nama kategori wajib diisi' })
-    .trim()
-    .min(1, 'Nama kategori wajib diisi')
-    .max(30, 'Nama kategori maksimal 30 karakter'),
-  deskripsi: z
-    .string()
-    .trim()
-    .max(150, 'Deskripsi maksimal 150 karakter')
-    .nullable()
-    .optional(),
+  namaKategori: categoryNameSchema(),
+  deskripsi: optionalMeaningfulTextSchema('Deskripsi', 150),
 });
 
 export const updateKategoriSchema = createKategoriSchema.partial().refine(

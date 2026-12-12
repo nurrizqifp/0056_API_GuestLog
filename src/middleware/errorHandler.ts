@@ -47,6 +47,9 @@ export function errorHandler(
     if (pgCode === '23503') {
       return sendError(res, 409, 'CONFLICT', 'Data masih berelasi dengan entitas lain');
     }
+    if (pgCode === '22007' || pgCode === '22008' || pgCode === '22P02' || pgCode === '22001') {
+      return sendError(res, 400, 'VALIDATION_ERROR', 'Format atau panjang data tidak valid');
+    }
   }
 
   logError('Unhandled server error', {

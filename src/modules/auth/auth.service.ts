@@ -78,7 +78,7 @@ export async function registerMempelai(input: {
   email: string;
   password: string;
 }) {
-  const existing = await query<{ id: number }>('SELECT id FROM users WHERE email = $1', [
+  const existing = await query<{ id: number }>('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [
     input.email,
   ]);
   if (existing.rows.length > 0) {
@@ -118,7 +118,7 @@ export async function loginStaff(input: { email: string; password: string }) {
   const result = await query<UserRow>(
     `SELECT id, nama, email, password_hash, role, status
      FROM users
-     WHERE email = $1`,
+     WHERE LOWER(email) = LOWER($1)`,
     [input.email],
   );
 

@@ -3,6 +3,7 @@ import { query } from '../../db/pool.js';
 import { requireAuth, requireRole } from '../../middleware/auth.js';
 import { logAudit } from '../../utils/logger.js';
 import { AppError, sendSuccess } from '../../utils/response.js';
+import { parsePositiveId } from '../../utils/validators.js';
 
 export const mempelaiRouter = Router();
 
@@ -67,10 +68,7 @@ mempelaiRouter.get('/acara', async (req, res, next) => {
 // #19 GET /api/mempelai/acara/:id/kehadiran(?format=csv) (REQ-EXP-001, 002, 003, D-12)
 mempelaiRouter.get('/acara/:id/kehadiran', async (req, res, next) => {
   try {
-    const acaraId = Number(req.params.id);
-    if (!Number.isInteger(acaraId) || acaraId <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID acara tidak valid');
-    }
+    const acaraId = parsePositiveId(req.params.id, 'acara');
 
     await assertEventOwnership(acaraId, req.user!.id);
 
@@ -123,10 +121,7 @@ mempelaiRouter.get('/acara/:id/kehadiran', async (req, res, next) => {
 // #20 GET /api/mempelai/acara/:id/ucapan?q= (REQ-UCP-002, 005)
 mempelaiRouter.get('/acara/:id/ucapan', async (req, res, next) => {
   try {
-    const acaraId = Number(req.params.id);
-    if (!Number.isInteger(acaraId) || acaraId <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID acara tidak valid');
-    }
+    const acaraId = parsePositiveId(req.params.id, 'acara');
 
     await assertEventOwnership(acaraId, req.user!.id);
 
@@ -158,10 +153,7 @@ mempelaiRouter.get('/acara/:id/ucapan', async (req, res, next) => {
 // #21 DELETE /api/mempelai/ucapan/:id (REQ-UCP-004, D-11)
 mempelaiRouter.delete('/ucapan/:id', async (req, res, next) => {
   try {
-    const id = Number(req.params.id);
-    if (!Number.isInteger(id) || id <= 0) {
-      throw new AppError(400, 'INVALID_ID', 'ID ucapan tidak valid');
-    }
+    const id = parsePositiveId(req.params.id, 'ucapan');
 
     const existing = await query<{ id: number; mempelai_id: number; ucapan: string | null }>(
       `SELECT k.id, a.mempelai_id, k.ucapan
