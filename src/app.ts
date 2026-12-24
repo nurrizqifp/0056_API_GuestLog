@@ -2,6 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
+import { query } from './db/pool.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { acaraRouter } from './modules/acara/acara.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
@@ -25,6 +26,30 @@ export function createApp() {
 
   app.get('/health', (_req, res) => {
     res.json({ data: { status: 'ok' } });
+  });
+
+  app.get('/health/db', async (_req, res) => {
+    const startedAt = Date.now();
+    try {
+      const result = await query<{ server_time: string; database: string }>(
+        'SELECT NOW() AS server_time, current_database() AS database',
+      );
+      res.json({
+        data: {
+          status: 'ok',
+          database: result.rows[0]?.database ?? null,
+          serverTime: result.rows[0]?.server_time ?? null,
+          latencyMs: Date.now() - startedAt,
+        },
+      });
+    } catch {
+      res.status(503).json({
+        error: {
+          code: 'DB_UNAVAILABLE',
+          message: 'Koneksi database gagal',
+        },
+      });
+    }
   });
 
   // F1 Auth

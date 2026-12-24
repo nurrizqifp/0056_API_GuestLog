@@ -15,6 +15,9 @@ export const env = {
   databaseUrl: process.env.DATABASE_URL ?? '',
   dbSsl: parseBoolean(process.env.DB_SSL, true),
   dbSslRejectUnauthorized: parseBoolean(process.env.DB_SSL_REJECT_UNAUTHORIZED, true),
+  dbSslCaPath: process.env.DB_SSL_CA_PATH
+    ? path.resolve(process.cwd(), process.env.DB_SSL_CA_PATH)
+    : undefined,
   jwtAccessSecret: process.env.JWT_ACCESS_SECRET ?? '',
   jwtRefreshSecret: process.env.JWT_REFRESH_SECRET ?? '',
   uploadDir: path.resolve(process.cwd(), process.env.UPLOAD_DIR ?? './storage/bukti'),

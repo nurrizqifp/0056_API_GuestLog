@@ -158,3 +158,6 @@ vite.config.ts.timestamp-*
 
 # Private proof storage
 storage/
+
+# Local TLS CA certificates
+*.pem
