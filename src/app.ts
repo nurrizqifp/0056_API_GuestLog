@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import { env } from './config/env.js';
 import { query } from './db/pool.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { requestLogger } from './middleware/requestLogger.js';
 import { acaraRouter } from './modules/acara/acara.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { kategoriRouter } from './modules/kategori/kategori.routes.js';
@@ -23,6 +24,7 @@ export function createApp() {
   app.use(helmet());
   app.use(cors());
   app.use(express.json({ limit: '1mb' }));
+  app.use(requestLogger);
 
   app.get('/health', (_req, res) => {
     res.json({ data: { status: 'ok' } });
