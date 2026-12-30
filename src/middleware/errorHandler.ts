@@ -38,6 +38,24 @@ export function errorHandler(
     return sendError(res, 400, 'UPLOAD_ERROR', 'Gagal memproses unggahan berkas');
   }
 
+  if (
+    err instanceof SyntaxError &&
+    'status' in err &&
+    (err as { status?: number }).status === 400 &&
+    'body' in err
+  ) {
+    return sendError(res, 400, 'INVALID_JSON', 'Format JSON pada body permintaan tidak valid');
+  }
+
+  if (
+    typeof err === 'object' &&
+    err !== null &&
+    'type' in err &&
+    (err as { type?: string }).type === 'entity.too.large'
+  ) {
+    return sendError(res, 413, 'PAYLOAD_TOO_LARGE', 'Ukuran body permintaan melebihi batas');
+  }
+
   // PostgreSQL unique violation / FK violation fallback
   if (typeof err === 'object' && err !== null && 'code' in err) {
     const pgCode = (err as { code?: string }).code;
