@@ -117,5 +117,6 @@ Linimasa berikut merangkum riwayat implementasi backend GuestLog. Tanggal commit
 - **Perluasan pengujian keamanan dan utilitas** (`3c6373b`). Menambahkan pengujian proteksi CSV injection, redaksi log, validasi environment, kode konfirmasi, dan pemetaan error handler.
 - **Pembaruan koleksi Postman** (`126dee5`). Melengkapi seluruh endpoint `health`, CRUDS Panitia, unggahan `formdata` publik, dan endpoint Mempelai.
 - **Kategori tetap Akad dan Resepsi** (`4734840`). Menghapus endpoint CRUD kategori (`POST`/`PUT`/`DELETE`), menambahkan migrasi `002_fixed_categories.sql` beserta constraint `chk_kategori_fixed`, dan membatasi pilihan kategori ke `Akad` atau `Resepsi`.
+- **Validasi alamat terstruktur 4 tingkat** (`d9a666b`). Mewajibkan format `Kelurahan/Desa, Kec. Kecamatan, Kabupaten/Kota, Provinsi` saat membuat acara agar selaras dengan pemilih wilayah offline Android (`D-16`).
 
-**Total 31 commit pengembangan lokal di atas initial commit (total 32 commit di repositori).**
+**Total 33 commit pengembangan lokal di atas initial commit (total 34 commit di repositori).**
