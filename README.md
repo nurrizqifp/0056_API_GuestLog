@@ -16,10 +16,10 @@ Backend REST API untuk aplikasi **GuestLog**, pendamping aplikasi Android `0056_
 API menggunakan Express dengan router per fitur, validasi skema pada batas request, dan akses PostgreSQL melalui connection pool.
 
 - `src/app.ts` — konfigurasi middleware, health check, dan registrasi router.
-- `src/server.ts` — entry point server.
+- `src/server.ts` — entry point server dengan graceful shutdown pool PostgreSQL.
 - `src/config/` — pembacaan konfigurasi environment.
 - `src/db/` — connection pool dan migrasi PostgreSQL.
-- `src/middleware/` — autentikasi, RBAC, rate limit, validasi, dan error handler.
+- `src/middleware/` — autentikasi, RBAC, rate limit, validasi, request logger teredaksi (`X-Request-Id`), dan error handler.
 - `src/modules/` — route, skema, dan layanan domain untuk fitur GuestLog.
 - `src/utils/` — helper respons, logger, validasi, kode konfirmasi, dan upload.
 - `src/jobs/` — job pembersihan bukti undangan.
@@ -111,5 +111,10 @@ Linimasa berikut merangkum riwayat implementasi backend GuestLog. Tanggal commit
 ### 📅 Minggu 6 (28–30 Desember 2026)
 
 - **Dokumentasi progres backend.** Penyelarasan README API dengan dokumentasi aplikasi Android dan pencatatan rangkuman mingguan hingga 30 Desember.
+- **Penanganan JSON dan validasi environment** (`e2ceffa`). Menangani body JSON rusak sebagai `400 INVALID_JSON` dan memperketat pemeriksaan port, skema database, serta secret JWT saat startup.
+- **Observability dan shutdown rapi** (`de634d0`). Menambahkan request logger teredaksi (`X-Request-Id`, sensor `:kode` tamu) serta graceful shutdown untuk server HTTP dan pool PostgreSQL.
+- **Pemisahan layanan pengguna dan mempelai** (`8a321b9`). Memindahkan query SQL dan builder CSV dari route ke `pengguna.service.ts` dan `mempelai.service.ts`.
+- **Perluasan pengujian keamanan dan utilitas** (`3c6373b`). Menambahkan pengujian proteksi CSV injection, redaksi log, validasi environment, kode konfirmasi, dan pemetaan error handler.
+- **Pembaruan koleksi Postman** (`126dee5`). Melengkapi seluruh endpoint `health`, CRUDS Panitia, unggahan `formdata` publik, dan endpoint Mempelai.
 
-**Total 23 commit pengembangan lokal di atas initial commit.**
+**Total 29 commit pengembangan lokal di atas initial commit (total 30 commit di repositori).**
