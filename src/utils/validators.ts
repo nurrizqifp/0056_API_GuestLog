@@ -188,15 +188,33 @@ export function structuredTitleSchema(
     });
 }
 
-export function optionalAddressSchema(label: string, maxLen: number) {
+export function isStructuredIndonesianAddress(value: string): boolean {
+  const parts = value
+    .split(',')
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  if (parts.length < 4) return false;
+  const provincePart = parts[parts.length - 1];
+  const regencyPart = parts[parts.length - 2];
+  const districtRaw = parts[parts.length - 3];
+  if (!/^Kec\.\s+/i.test(districtRaw)) return false;
+  const districtPart = districtRaw.replace(/^Kec\.\s+/i, '').trim();
+  const villagePart = parts.slice(0, parts.length - 3).join(', ').trim();
+  return (
+    hasMinLetters(villagePart, 2) &&
+    hasMinLetters(districtPart, 2) &&
+    hasMinLetters(regencyPart, 2) &&
+    hasMinLetters(provincePart, 2)
+  );
+}
+
+export function requiredAddressSchema(label: string, maxLen: number) {
   return z
-    .string()
+    .string({ required_error: `${label} wajib dipilih hingga Kelurahan / Desa` })
     .trim()
-    .transform((val) => (val.length === 0 ? null : val))
-    .nullable()
-    .optional()
+    .min(1, `${label} wajib dipilih hingga Kelurahan / Desa`)
+    .transform(normalizeSpaces)
     .superRefine((val, ctx) => {
-      if (val === null || val === undefined) return;
       if (/[<>]/.test(val)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -222,6 +240,13 @@ export function optionalAddressSchema(label: string, maxLen: number) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `${label} harus mengandung minimal 2 huruf`,
+        });
+        return;
+      }
+      if (!isStructuredIndonesianAddress(val)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label} harus berformat wilayah resmi (Kelurahan/Desa, Kec. Kecamatan, Kabupaten/Kota, Provinsi)`,
         });
       }
     });

@@ -82,6 +82,7 @@ test('T-12: Create acara with past date returns 400', async () => {
       tanggal: '2020-01-01',
       waktu: '10:00',
       lokasi: 'Gedung Serbaguna',
+      alamat: 'Baciro, Kec. Gondokusuman, Kota Yogyakarta, Daerah Istimewa Yogyakarta',
     });
   assert.equal(res.status, 400);
   assert.equal(res.body.error.code, 'INVALID_DATE');
@@ -179,6 +180,7 @@ test('Reject impossible calendar date and 24h time on create acara (400)', async
       tanggal: '2027-02-31',
       waktu: '25:99',
       lokasi: 'Gedung Kartika',
+      alamat: 'Baciro, Kec. Gondokusuman, Kota Yogyakarta, Daerah Istimewa Yogyakarta',
     });
   assert.equal(res.status, 400);
   assert.ok(res.body.error.fields.tanggal);
@@ -289,6 +291,7 @@ test('Reject digit-dominated namaAcara, HTML tags, TIDAK_HADIR > 1, and decimal 
       tanggal: '2027-06-15',
       waktu: '10:00',
       lokasi: '<script>aa</script>',
+      alamat: 'Baciro, Kec. Gondokusuman, Kota Yogyakarta, Daerah Istimewa Yogyakarta',
     });
   assert.equal(badAcaraRes.status, 400);
   assert.ok(badAcaraRes.body.error.fields.namaAcara);
@@ -499,4 +502,56 @@ test('errorHandler maps PostgreSQL error codes 23505, 23503, and 22P02', async (
     assert.equal(res.out.statusCode, expectedStatus);
     assert.equal(res.out.body.error.code, expectedCode);
   }
+});
+
+test('Require structured 4-level Indonesian alamat on create acara and support comma village names', async () => {
+  const { isStructuredIndonesianAddress } = await import('../dist/utils/validators.js');
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+
+  const missingRes = await request(app)
+    .post('/api/panitia/acara')
+    .set('Authorization', `Bearer ${panitiaToken}`)
+    .send({
+      kategoriId: 2,
+      mempelaiId: 2,
+      namaAcara: 'Akad Nikah',
+      namaMempelai: 'Alya & Raka',
+      tanggal: '2027-06-15',
+      waktu: '09:00',
+      lokasi: 'Gedung Serbaguna Kartika',
+    });
+  assert.equal(missingRes.status, 400);
+  assert.equal(missingRes.body.error.code, 'VALIDATION_ERROR');
+  assert.ok(missingRes.body.error.fields.alamat);
+
+  const freeTextRes = await request(app)
+    .post('/api/panitia/acara')
+    .set('Authorization', `Bearer ${panitiaToken}`)
+    .send({
+      kategoriId: 2,
+      mempelaiId: 2,
+      namaAcara: 'Akad Nikah',
+      namaMempelai: 'Alya & Raka',
+      tanggal: '2027-06-15',
+      waktu: '09:00',
+      lokasi: 'Gedung Serbaguna Kartika',
+      alamat: 'Jl. Sudirman No. 12',
+    });
+  assert.equal(freeTextRes.status, 400);
+  assert.equal(freeTextRes.body.error.code, 'VALIDATION_ERROR');
+  assert.ok(freeTextRes.body.error.fields.alamat);
+
+  assert.equal(
+    isStructuredIndonesianAddress(
+      'Baciro, Kec. Gondokusuman, Kota Yogyakarta, Daerah Istimewa Yogyakarta',
+    ),
+    true,
+  );
+  assert.equal(
+    isStructuredIndonesianAddress(
+      'Lubuk Pakam I,II, Kec. Lubuk Pakam, Kabupaten Deli Serdang, Sumatera Utara',
+    ),
+    true,
+  );
+  assert.equal(isStructuredIndonesianAddress('Jl. Sudirman No. 12'), false);
 });

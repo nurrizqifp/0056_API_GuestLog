@@ -138,7 +138,7 @@ export async function createAcara(body: {
   tanggal: string;
   waktu: string;
   lokasi: string;
-  alamat?: string | null;
+  alamat: string;
   deskripsi?: string | null;
 }) {
   if (isDateBeforeToday(body.tanggal)) {
@@ -167,7 +167,7 @@ export async function createAcara(body: {
       body.tanggal,
       body.waktu,
       body.lokasi,
-      body.alamat ?? null,
+      body.alamat,
       body.deskripsi ?? null,
     ],
   );

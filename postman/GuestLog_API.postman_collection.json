@@ -260,7 +260,7 @@
                 ],
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"kategoriId\": 1,\n  \"mempelaiId\": 2,\n  \"namaAcara\": \"Akad dan Resepsi\",\n  \"namaMempelai\": \"Alya & Raka\",\n  \"tanggal\": \"2027-06-15\",\n  \"waktu\": \"10:00\",\n  \"lokasi\": \"Gedung Serbaguna Kartika\",\n  \"alamat\": \"Jl. Sudirman No. 12\",\n  \"deskripsi\": \"Harap hadir 15 menit lebih awal\"\n}"
+                  "raw": "{\n  \"kategoriId\": 2,\n  \"mempelaiId\": 2,\n  \"namaAcara\": \"Akad dan Resepsi\",\n  \"namaMempelai\": \"Alya & Raka\",\n  \"tanggal\": \"2027-06-15\",\n  \"waktu\": \"10:00\",\n  \"lokasi\": \"Gedung Serbaguna Kartika\",\n  \"alamat\": \"Baciro, Kec. Gondokusuman, Kota Yogyakarta, Daerah Istimewa Yogyakarta\",\n  \"deskripsi\": \"Harap hadir 15 menit lebih awal\"\n}"
                 }
               }
             },

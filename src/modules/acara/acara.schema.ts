@@ -2,9 +2,9 @@ import { z } from 'zod';
 import {
   isValidIsoDate,
   isValidTime24h,
-  optionalAddressSchema,
   optionalMeaningfulTextSchema,
   personNameSchema,
+  requiredAddressSchema,
   structuredTitleSchema,
 } from '../../utils/validators.js';
 
@@ -28,7 +28,7 @@ export const createAcaraSchema = z.object({
     .trim()
     .refine(isValidTime24h, 'Waktu tidak valid (gunakan format HH:mm 24 jam)'),
   lokasi: structuredTitleSchema('Lokasi', 3, 100),
-  alamat: optionalAddressSchema('Alamat', 200),
+  alamat: requiredAddressSchema('Alamat', 200),
   deskripsi: optionalMeaningfulTextSchema('Deskripsi', 250),
 });
 
