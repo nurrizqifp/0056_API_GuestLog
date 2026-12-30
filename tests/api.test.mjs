@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 
+process.env.NODE_ENV = 'test';
 process.env.JWT_ACCESS_SECRET = 'test-access-secret-key-at-least-32-chars';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret-key-at-least-32-chars';
 process.env.DATABASE_URL = 'postgres://user:pass@localhost:5432/guestlog';
@@ -323,4 +324,158 @@ test('normalizeSpaces collapses repeated internal ASCII spaces and still rejects
 
   const tabResult = personNameSchema('Nama', 2, 60).safeParse('Budi\tSantoso');
   assert.equal(tabResult.success, false);
+});
+
+test('Malformed JSON body returns 400 INVALID_JSON', async () => {
+  const res = await request(app)
+    .post('/api/auth/login')
+    .set('Content-Type', 'application/json')
+    .send('{bad-json');
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error.code, 'INVALID_JSON');
+});
+
+test('Unknown route returns 404 NOT_FOUND and echoes valid X-Request-Id header', async () => {
+  const res = await request(app).get('/api/tidak-ada');
+  assert.equal(res.status, 404);
+  assert.equal(res.body.error.code, 'NOT_FOUND');
+  assert.ok(res.headers['x-request-id']);
+
+  const customRes = await request(app)
+    .get('/api/tidak-ada')
+    .set('X-Request-Id', 'req-test-123');
+  assert.equal(customRes.headers['x-request-id'], 'req-test-123');
+});
+
+test('validateRuntimeEnv validates required fields, port, DB scheme, and JWT secrets', async () => {
+  const { validateRuntimeEnv } = await import('../dist/config/env.js');
+  const validConfig = {
+    port: 3000,
+    nodeEnv: 'production',
+    trustProxy: false,
+    databaseUrl: 'postgres://user:pass@localhost:5432/guestlog',
+    dbSsl: true,
+    dbSslRejectUnauthorized: true,
+    dbSslCaPath: undefined,
+    jwtAccessSecret: 'a'.repeat(32),
+    jwtRefreshSecret: 'b'.repeat(32),
+    uploadDir: '/tmp/bukti',
+  };
+
+  assert.doesNotThrow(() => validateRuntimeEnv(validConfig));
+  assert.throws(() => validateRuntimeEnv({ ...validConfig, databaseUrl: '' }), /DATABASE_URL/);
+  assert.throws(() => validateRuntimeEnv({ ...validConfig, port: 0 }), /PORT/);
+  assert.throws(() => validateRuntimeEnv({ ...validConfig, port: 99999 }), /PORT/);
+  assert.throws(
+    () => validateRuntimeEnv({ ...validConfig, databaseUrl: 'mysql://user:pass@localhost/db' }),
+    /DATABASE_URL/,
+  );
+  assert.throws(() => validateRuntimeEnv({ ...validConfig, jwtAccessSecret: 'short' }), /32/);
+  assert.throws(
+    () => validateRuntimeEnv({ ...validConfig, jwtRefreshSecret: validConfig.jwtAccessSecret }),
+    /different/,
+  );
+});
+
+test('redactPath masks guest confirmation code and strips query string', async () => {
+  const { redactPath } = await import('../dist/middleware/requestLogger.js');
+  assert.equal(redactPath('/api/public/kehadiran/ABCD1234'), '/api/public/kehadiran/[REDACTED]');
+  assert.equal(
+    redactPath('/api/public/kehadiran/ABCD1234/ucapan?foo=1'),
+    '/api/public/kehadiran/[REDACTED]/ucapan',
+  );
+  assert.equal(redactPath('/api/public/acara?q=budi'), '/api/public/acara');
+});
+
+test('sanitizeLogValue recursively redacts sensitive keys', async () => {
+  const { sanitizeLogValue } = await import('../dist/utils/logger.js');
+  const result = sanitizeLogValue({
+    nama: 'Alya',
+    password: 'secret',
+    nested: {
+      accessToken: 'abc',
+      refreshToken: 'def',
+      kodeKonfirmasi: 'ZXCV2345',
+      status: 'AKTIF',
+    },
+    items: [{ token: 'xyz', ok: true }],
+  });
+
+  assert.deepEqual(result, {
+    nama: 'Alya',
+    password: '[REDACTED]',
+    nested: {
+      accessToken: '[REDACTED]',
+      refreshToken: '[REDACTED]',
+      kodeKonfirmasi: '[REDACTED]',
+      status: 'AKTIF',
+    },
+    items: [{ token: '[REDACTED]', ok: true }],
+  });
+});
+
+test('sanitizeCsvCell and buildAttendanceCsv neutralize CSV injection and quote special chars', async () => {
+  const { sanitizeCsvCell, buildAttendanceCsv } = await import(
+    '../dist/modules/mempelai/mempelai.service.js'
+  );
+  assert.equal(sanitizeCsvCell('=SUM(A1)'), "'=SUM(A1)");
+  assert.equal(sanitizeCsvCell('+cmd'), "'+cmd");
+  assert.equal(sanitizeCsvCell('-1+1'), "'-1+1");
+  assert.equal(sanitizeCsvCell('@eval'), "'@eval");
+  assert.equal(sanitizeCsvCell('Budi, "VIP"'), '"Budi, ""VIP"""');
+  assert.equal(sanitizeCsvCell('Baris1\nBaris2'), '"Baris1\nBaris2"');
+
+  const csv = buildAttendanceCsv([
+    {
+      namaTamu: '=Evil, Guest',
+      jumlahOrang: 2,
+      statusHadir: 'HADIR',
+      statusVerifikasi: 'TERVERIFIKASI',
+      verifiedAt: '2026-12-30T10:00:00.000Z',
+    },
+  ]);
+  assert.equal(
+    csv,
+    'nama_tamu,jumlah_orang,status_hadir,status_verifikasi,verified_at\r\n"\'=Evil, Guest",2,HADIR,TERVERIFIKASI,2026-12-30T10:00:00.000Z',
+  );
+});
+
+test('generateKodeKonfirmasi and hashKodeKonfirmasi follow safe 8-char format', async () => {
+  const { generateKodeKonfirmasi, hashKodeKonfirmasi } = await import(
+    '../dist/utils/kodeKonfirmasi.js'
+  );
+  const code = generateKodeKonfirmasi();
+  assert.match(code, /^[A-HJ-NP-Z2-9]{8}$/);
+  const hash = await hashKodeKonfirmasi(code);
+  assert.notEqual(hash, code);
+  assert.ok(hash.startsWith('$2'));
+});
+
+test('errorHandler maps PostgreSQL error codes 23505, 23503, and 22P02', async () => {
+  const { errorHandler } = await import('../dist/middleware/errorHandler.js');
+  const makeMockRes = () => {
+    const out = { statusCode: 0, body: null };
+    return {
+      out,
+      status(code) {
+        out.statusCode = code;
+        return this;
+      },
+      json(payload) {
+        out.body = payload;
+        return this;
+      },
+    };
+  };
+
+  for (const [pgCode, expectedStatus, expectedCode] of [
+    ['23505', 409, 'CONFLICT'],
+    ['23503', 409, 'CONFLICT'],
+    ['22P02', 400, 'VALIDATION_ERROR'],
+  ]) {
+    const res = makeMockRes();
+    errorHandler({ code: pgCode }, {}, res, () => {});
+    assert.equal(res.out.statusCode, expectedStatus);
+    assert.equal(res.out.body.error.code, expectedCode);
+  }
 });
