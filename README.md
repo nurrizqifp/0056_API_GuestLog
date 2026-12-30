@@ -1,17 +1,34 @@
 # 0056_API_GuestLog
 
-Backend REST API untuk aplikasi **GuestLog** (Pengelolaan Acara Pernikahan, Kehadiran Tamu, Verifikasi, Ucapan, dan Ekspor CSV), dibangun dengan **Node.js + Express + TypeScript + PostgreSQL** sesuai `SRS_GuestLog.md`.
+Backend REST API untuk aplikasi **GuestLog**, pendamping aplikasi Android `0056_GuestLog`. API ini mengelola akun Panitia dan Mempelai, acara pernikahan, konfirmasi kehadiran, verifikasi bukti undangan, ucapan tamu, dan ekspor data ke CSV.
 
-## Teknologi & Library Utama
+## Teknologi
 
-- **Runtime & Framework:** Node.js, Express (`^4.21.2`), TypeScript (`^5.7.2`)
-- **Database:** PostgreSQL (`pg ^8.13.3`) dengan dukungan SSL
-- **Autentikasi & Keamanan:** `jsonwebtoken ^9.0.2`, `bcryptjs`, `helmet ^8.0.0`, `express-rate-limit ^7.5.0`, `zod ^3.24.1`
-- **Upload & Validasi Magic Bytes (D-08):** `multer ^1.4.5-lts.1` (memoryStorage, maks 2 MB) + `file-type ^19.6.0` (JPG, PNG, PDF)
+- **Runtime & framework:** Node.js, Express, TypeScript
+- **Database:** PostgreSQL (`pg`) dengan koneksi SSL opsional
+- **Validasi:** Zod
+- **Autentikasi:** JWT dan `bcryptjs`
+- **Upload bukti:** Multer memory storage dan pemeriksaan magic bytes
+- **Pengujian:** Node.js test runner dan Supertest
 
-## Cara Instalasi & Menjalankan
+## Arsitektur & Struktur Proyek
 
-1. Salin `.env.example` menjadi `.env` dan isi kredensial PostgreSQL cloud serta secret JWT:
+API menggunakan Express dengan router per fitur, validasi skema pada batas request, dan akses PostgreSQL melalui connection pool.
+
+- `src/app.ts` — konfigurasi middleware, health check, dan registrasi router.
+- `src/server.ts` — entry point server.
+- `src/config/` — pembacaan konfigurasi environment.
+- `src/db/` — connection pool dan migrasi PostgreSQL.
+- `src/middleware/` — autentikasi, RBAC, rate limit, validasi, dan error handler.
+- `src/modules/` — route, skema, dan layanan domain untuk fitur GuestLog.
+- `src/utils/` — helper respons, logger, validasi, kode konfirmasi, dan upload.
+- `src/jobs/` — job pembersihan bukti undangan.
+- `src/scripts/` — skrip administrasi, termasuk pembuatan akun Panitia.
+- `tests/` — pengujian API.
+
+## Konfigurasi & Menjalankan API
+
+1. Salin `.env.example` menjadi `.env`, lalu isi URL PostgreSQL dan secret JWT:
    ```bash
    cp .env.example .env
    ```
@@ -19,44 +36,80 @@ Backend REST API untuk aplikasi **GuestLog** (Pengelolaan Acara Pernikahan, Keha
    ```bash
    npm install
    ```
-3. Jalankan migrasi skema database:
+3. Jalankan migrasi database:
    ```bash
    npm run migrate
    ```
-4. Buat akun Panitia awal (kata sandi diambil dari argumen atau `SEED_PANITIA_PASSWORD`):
+4. Buat akun Panitia awal:
    ```bash
    npm run seed:panitia -- "KataSandiKuat123"
    ```
-5. Jalankan server pengembangan atau produksi:
+5. Jalankan server development atau build untuk production:
    ```bash
    npm run dev
-   # atau build & start:
-   npm run build && npm start
-   ```
-6. Jalankan job pembersihan bukti > 30 hari:
-   ```bash
-   npm run job:cleanup-bukti
-   ```
-7. Jalankan test otomatis:
-   ```bash
-   npm run build && npm test
+   # atau:
+   npm run build
+   npm start
    ```
 
-## Status Fitur (F1 – F8)
+Server menggunakan port `3000` secara default. Android Emulator dapat mengakses backend lokal melalui `http://10.0.2.2:3000/`; perangkat fisik perlu menggunakan alamat IP komputer yang menjalankan server.
 
-| Fitur | Modul | Status |
+`DB_SSL` mengatur penggunaan SSL PostgreSQL. Jika penyedia database menggunakan CA khusus, atur `DB_SSL_CA_PATH` ke lokasi sertifikat PEM. File `.pem` lokal tidak dilacak Git. Health check tersedia di `GET /health` dan `GET /health/db`.
+
+## Status Fitur (F1–F8)
+
+| Fitur | Keterangan | Status |
 |---|---|---|
-| F1 | Autentikasi & Otorisasi (Register, Login, Refresh Rotasi, Logout, RBAC) | Selesai |
-| F2 | Manajemen Acara (CRUDS + Arsip otomatis jika ada kehadiran) | Selesai |
-| F3 | Manajemen Kategori Acara (CRUDS + Tolak hapus 409 jika dipakai) | Selesai |
-| F4 | Manajemen Pengguna (CRUDS + Aktivasi & Nonaktif cabut token) | Selesai |
-| F5 | Pengiriman Kehadiran Tamu (Publik, Bukti Magic Bytes, Kode Konfirmasi) | Selesai |
-| F6 | Verifikasi Kehadiran (Antrian, Bukti Privat, Input Manual, Tanpa Ucapan) | Selesai |
-| F7 | Ucapan Tamu (CRUD Tamu terverifikasi, Read/Search/Delete Mempelai) | Selesai |
-| F8 | Ekspor CSV Kehadiran (UTF-8, Sanitasi CSV Injection, Kepemilikan) | Selesai |
-| Job | Pembersihan berkas bukti 30 hari setelah tanggal acara | Selesai |
+| F1 | Autentikasi, refresh token, logout, dan RBAC | Selesai |
+| F2 | CRUD acara pernikahan dan pengarsipan | Selesai |
+| F3 | CRUD kategori acara | Selesai |
+| F4 | CRUD akun Mempelai dan pengelolaan status | Selesai |
+| F5 | Pengiriman kehadiran tamu dan upload bukti privat | Selesai |
+| F6 | Verifikasi kehadiran dan input manual Panitia | Selesai |
+| F7 | Ucapan tamu melalui kode konfirmasi | Selesai |
+| F8 | Pengelolaan ucapan Mempelai dan ekspor CSV | Selesai |
+| Job | Pembersihan bukti lama setelah 30 hari | Selesai |
 
-## Dokumentasi API
+## Pengujian
 
-Koleksi Postman tersedia di `postman/GuestLog_API.postman_collection.json`.
-Catatan keputusan implementasi tersedia di `DECISIONS.md`.
+```bash
+npm run typecheck
+npm test
+```
+
+Koleksi request Postman tersedia di `postman/GuestLog_API.postman_collection.json`. Keputusan implementasi dicatat di [DECISIONS.md](./DECISIONS.md).
+
+## 4. Progress Mingguan (Weekly Progress)
+
+Linimasa berikut merangkum riwayat implementasi backend GuestLog. Tanggal commit menggunakan zona waktu WIB.
+
+### 📅 Minggu 1 (23–29 November 2026)
+
+- **Konfigurasi dan database** (`2c3cc85`, `d94a6f2`). Penyiapan TypeScript, environment, PostgreSQL SSL, dan migrasi skema awal.
+- **Autentikasi dan middleware** (`d926812`, `1f5a376`, `0855d1d`). Penambahan logger, error handler, validasi request, JWT, RBAC, rate limiter, serta alur autentikasi.
+- **Fitur Panitia dan Mempelai** (`9fa87de`, `4390cbf`, `bb668c8`). Implementasi kategori, pengguna, acara, upload bukti, dan pengiriman kehadiran.
+
+### 📅 Minggu 2 (30 November–6 Desember 2026)
+
+- **Verifikasi dan ucapan** (`062783f`, `c3c88f1`). Penambahan verifikasi kehadiran, input manual Panitia, dan ucapan tamu melalui kode konfirmasi.
+- **Pengelolaan Mempelai dan operasional** (`1c92271`, `7fc0d21`). Penambahan pengelolaan ucapan, ekspor CSV, job pembersihan bukti, dan entry point server.
+- **Dokumentasi serta pengujian API** (`b3607d1`, `ef0f1b6`). Penambahan pengujian endpoint, koleksi Postman, dan dokumentasi awal.
+
+### 📅 Minggu 3 (7–13 Desember 2026)
+
+- **Validasi request** (`a498093`). Penguatan validasi nama, email, tanggal/waktu, ID, serta parameter pagination dan penambahan cakupan pengujian.
+
+### 📅 Minggu 4 (14–20 Desember 2026)
+
+- **Pemisahan layanan domain** (`9409538`). Ekstraksi operasi acara dan verifikasi kehadiran dari route ke modul layanan.
+
+### 📅 Minggu 5 (21–27 Desember 2026)
+
+- **Koneksi database dan health check** (`7123cbb`). Dukungan CA certificate PostgreSQL dan endpoint pemeriksaan koneksi database.
+- **Pembersihan dependensi** (`0c09e94`). Penghapusan dependensi yang tidak digunakan dari manifest dan lockfile.
+
+### 📅 Minggu 6 (28–30 Desember 2026)
+
+- **Dokumentasi progres backend.** Penyelarasan README API dengan dokumentasi aplikasi Android dan pencatatan rangkuman mingguan hingga 30 Desember.
+
+**Total 23 commit pengembangan lokal di atas initial commit.**
