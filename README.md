@@ -62,7 +62,7 @@ Server menggunakan port `3000` secara default. Android Emulator dapat mengakses 
 |---|---|---|
 | F1 | Autentikasi, refresh token, logout, dan RBAC | Selesai |
 | F2 | CRUD acara pernikahan dan pengarsipan | Selesai |
-| F3 | CRUD kategori acara | Selesai |
+| F3 | Kategori acara tetap (`Akad` & `Resepsi`) tanpa CRUD | Selesai |
 | F4 | CRUD akun Mempelai dan pengelolaan status | Selesai |
 | F5 | Pengiriman kehadiran tamu dan upload bukti privat | Selesai |
 | F6 | Verifikasi kehadiran dan input manual Panitia | Selesai |
@@ -116,5 +116,6 @@ Linimasa berikut merangkum riwayat implementasi backend GuestLog. Tanggal commit
 - **Pemisahan layanan pengguna dan mempelai** (`8a321b9`). Memindahkan query SQL dan builder CSV dari route ke `pengguna.service.ts` dan `mempelai.service.ts`.
 - **Perluasan pengujian keamanan dan utilitas** (`3c6373b`). Menambahkan pengujian proteksi CSV injection, redaksi log, validasi environment, kode konfirmasi, dan pemetaan error handler.
 - **Pembaruan koleksi Postman** (`126dee5`). Melengkapi seluruh endpoint `health`, CRUDS Panitia, unggahan `formdata` publik, dan endpoint Mempelai.
+- **Kategori tetap Akad dan Resepsi** (`4734840`). Menghapus endpoint CRUD kategori (`POST`/`PUT`/`DELETE`), menambahkan migrasi `002_fixed_categories.sql` beserta constraint `chk_kategori_fixed`, dan membatasi pilihan kategori ke `Akad` atau `Resepsi`.
 
-**Total 29 commit pengembangan lokal di atas initial commit (total 30 commit di repositori).**
+**Total 31 commit pengembangan lokal di atas initial commit (total 32 commit di repositori).**
