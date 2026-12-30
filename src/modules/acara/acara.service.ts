@@ -45,10 +45,13 @@ const ACARA_RETURNING_COLS = `
 
 async function assertKategoriAndMempelai(kategoriId?: number, mempelaiId?: number): Promise<void> {
   if (kategoriId !== undefined) {
-    const kat = await query('SELECT id FROM kategori_acara WHERE id = $1', [kategoriId]);
+    const kat = await query(
+      "SELECT id FROM kategori_acara WHERE id = $1 AND nama_kategori IN ('Akad', 'Resepsi')",
+      [kategoriId],
+    );
     if (kat.rows.length === 0) {
-      throw new AppError(400, 'INVALID_CATEGORY', 'Kategori acara tidak ditemukan', {
-        kategoriId: 'Kategori tidak ditemukan',
+      throw new AppError(400, 'INVALID_CATEGORY', 'Kategori acara harus Akad atau Resepsi', {
+        kategoriId: 'Kategori harus Akad atau Resepsi',
       });
     }
   }

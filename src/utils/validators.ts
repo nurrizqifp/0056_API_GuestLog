@@ -20,8 +20,6 @@ export const EMAIL_REGEX =
 
 const PERSON_NAME_ALLOWED_REGEX = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ '.,&-]*[A-Za-zÀ-ÿ.]$/;
 const PERSON_REPEATED_PUNCT_REGEX = /([.,'&-])\1|(?!\.,)[.,'&-]{2}/;
-const CATEGORY_NAME_ALLOWED_REGEX = /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ '&/()-]*[A-Za-zÀ-ÿ)]$/;
-const CATEGORY_REPEATED_PUNCT_REGEX = /(['&/()-])\1/;
 const STRUCTURED_TITLE_ALLOWED_REGEX = /^[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .,'&/():#-]*$/;
 const ADDRESS_ALLOWED_REGEX = /^[A-Za-zÀ-ÿ0-9][A-Za-zÀ-ÿ0-9 .,'&/():#\r\n-]*$/;
 
@@ -95,54 +93,6 @@ export function personNameSchema(label: string, minLen: number, maxLen: number) 
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           message: `${label} hanya boleh berisi huruf dan tanda baca nama yang wajar`,
-        });
-      }
-    });
-}
-
-export function categoryNameSchema() {
-  return z
-    .string({ required_error: 'Nama kategori wajib diisi' })
-    .trim()
-    .min(1, 'Nama kategori wajib diisi')
-    .transform(normalizeSpaces)
-    .superRefine((val, ctx) => {
-      if (CONTAINS_DIGIT_REGEX.test(val)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Nama kategori tidak boleh mengandung angka',
-        });
-        return;
-      }
-      if (val.length < 2) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Nama kategori minimal 2 karakter',
-        });
-        return;
-      }
-      if (val.length > 30) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Nama kategori maksimal 30 karakter',
-        });
-        return;
-      }
-      if (!hasMinLetters(val, 2)) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Nama kategori harus mengandung minimal 2 huruf',
-        });
-        return;
-      }
-      if (
-        !CATEGORY_NAME_ALLOWED_REGEX.test(val) ||
-        CATEGORY_REPEATED_PUNCT_REGEX.test(val) ||
-        /[\t\r\n]/.test(val)
-      ) {
-        ctx.addIssue({
-          code: z.ZodIssueCode.custom,
-          message: 'Nama kategori hanya boleh berisi huruf dan tanda baca wajar',
         });
       }
     });

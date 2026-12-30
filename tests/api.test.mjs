@@ -210,19 +210,41 @@ test('Panitia cannot deactivate/update or delete own account (403)', async () =>
   assert.equal(delRes.body.error.code, 'FORBIDDEN');
 });
 
-test('Reject numeric-only ucapan and kategori name (400)', async () => {
+test('Reject numeric-only ucapan and confirm category CRUD endpoints are disabled (404)', async () => {
   const ucapanRes = await request(app)
     .put('/api/public/kehadiran/ABCD1234/ucapan')
     .send({ ucapan: '111' });
   assert.equal(ucapanRes.status, 400);
 
   const panitiaToken = makeAccessToken(1, 'PANITIA');
-  const katRes = await request(app)
+  const postKatRes = await request(app)
     .post('/api/panitia/kategori')
     .set('Authorization', `Bearer ${panitiaToken}`)
-    .send({ namaKategori: '1234' });
-  assert.equal(katRes.status, 400);
-  assert.ok(katRes.body.error.fields.namaKategori);
+    .send({ namaKategori: 'Pengajian' });
+  assert.equal(postKatRes.status, 404);
+  assert.equal(postKatRes.body.error.code, 'NOT_FOUND');
+
+  const putKatRes = await request(app)
+    .put('/api/panitia/kategori/1')
+    .set('Authorization', `Bearer ${panitiaToken}`)
+    .send({ namaKategori: 'Lamaran' });
+  assert.equal(putKatRes.status, 404);
+  assert.equal(putKatRes.body.error.code, 'NOT_FOUND');
+
+  const delKatRes = await request(app)
+    .delete('/api/panitia/kategori/1')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(delKatRes.status, 404);
+  assert.equal(delKatRes.body.error.code, 'NOT_FOUND');
+});
+
+test('GET /api/panitia/pengguna rejects invalid status filter (400 INVALID_STATUS)', async () => {
+  const panitiaToken = makeAccessToken(1, 'PANITIA');
+  const res = await request(app)
+    .get('/api/panitia/pengguna?status=INVALID')
+    .set('Authorization', `Bearer ${panitiaToken}`);
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error.code, 'INVALID_STATUS');
 });
 
 test('Reject whitespace-only password, punctuation-wrapped name, numeric domain, and allow valid subdomains', async () => {
@@ -301,7 +323,7 @@ test('Invalid path IDs return 400 INVALID_ID via parsePositiveId', async () => {
   assert.equal(acaraRes.body.error.code, 'INVALID_ID');
 
   const katRes = await request(app)
-    .delete('/api/panitia/kategori/0')
+    .get('/api/panitia/kategori/0')
     .set('Authorization', `Bearer ${panitiaToken}`);
   assert.equal(katRes.status, 400);
   assert.equal(katRes.body.error.code, 'INVALID_ID');
@@ -314,12 +336,11 @@ test('Invalid path IDs return 400 INVALID_ID via parsePositiveId', async () => {
 });
 
 test('normalizeSpaces collapses repeated internal ASCII spaces and still rejects tabs', async () => {
-  const { personNameSchema, categoryNameSchema, structuredTitleSchema } = await import(
+  const { personNameSchema, structuredTitleSchema } = await import(
     '../dist/utils/validators.js'
   );
 
   assert.equal(personNameSchema('Nama', 2, 60).parse('  Budi    Santoso  '), 'Budi Santoso');
-  assert.equal(categoryNameSchema().parse('  Akad   Nikah  '), 'Akad Nikah');
   assert.equal(structuredTitleSchema('Lokasi', 3, 100).parse('  Gedung   Kartika  '), 'Gedung Kartika');
 
   const tabResult = personNameSchema('Nama', 2, 60).safeParse('Budi\tSantoso');

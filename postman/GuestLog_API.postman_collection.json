@@ -162,55 +162,17 @@
           "name": "F3 - Kategori",
           "item": [
             {
-              "name": "List Kategori",
+              "name": "List Kategori (Tetap: Akad & Resepsi)",
               "request": {
                 "method": "GET",
-                "url": "{{baseUrl}}/api/panitia/kategori?q=&page=1&limit=50",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
-              }
-            },
-            {
-              "name": "Create Kategori",
-              "request": {
-                "method": "POST",
                 "url": "{{baseUrl}}/api/panitia/kategori",
-                "header": [
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-                  { "key": "Content-Type", "value": "application/json" }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"namaKategori\": \"Resepsi\",\n  \"deskripsi\": \"Acara resepsi pernikahan\"\n}"
-                }
+                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
               }
             },
             {
               "name": "Detail Kategori",
               "request": {
                 "method": "GET",
-                "url": "{{baseUrl}}/api/panitia/kategori/{{kategoriId}}",
-                "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
-              }
-            },
-            {
-              "name": "Update Kategori",
-              "request": {
-                "method": "PUT",
-                "url": "{{baseUrl}}/api/panitia/kategori/{{kategoriId}}",
-                "header": [
-                  { "key": "Authorization", "value": "Bearer {{accessToken}}" },
-                  { "key": "Content-Type", "value": "application/json" }
-                ],
-                "body": {
-                  "mode": "raw",
-                  "raw": "{\n  \"namaKategori\": \"Resepsi Malam\",\n  \"deskripsi\": \"Sesi resepsi utama\"\n}"
-                }
-              }
-            },
-            {
-              "name": "Delete Kategori",
-              "request": {
-                "method": "DELETE",
                 "url": "{{baseUrl}}/api/panitia/kategori/{{kategoriId}}",
                 "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
               }
@@ -224,7 +186,7 @@
               "name": "List Pengguna Mempelai",
               "request": {
                 "method": "GET",
-                "url": "{{baseUrl}}/api/panitia/pengguna?status=AKTIF&q=&page=1&limit=50",
+                "url": "{{baseUrl}}/api/panitia/pengguna?q=&page=1&limit=50",
                 "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
               }
             },
